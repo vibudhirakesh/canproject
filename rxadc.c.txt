@@ -1,0 +1,30 @@
+#include "header3.h"
+
+float adc_to_temp(u32 adc)
+{
+    float voltage;
+
+    voltage = (adc * 3.3) / 1023;
+
+    return voltage / 0.01;
+}
+
+float adc_to_speed(u32 adc)
+{
+    float speed;
+
+    speed = (adc * 120.0) / 1023;
+
+    return speed;
+}
+
+int adc_to_fuel(u32 distance)
+{
+    if(distance <= 3)
+        return 100;
+
+    if(distance >= 28)
+        return 0;
+
+    return ((28 - distance) * 100) / 25;
+}

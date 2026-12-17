@@ -1,0 +1,166 @@
+#include "header3.h"
+
+volatile u32 left_indi = 0;
+volatile u32 right_indi = 0;
+volatile u32 central_lock = 0;
+
+int main(void)
+{
+    float temp, speed;
+    int fuel;
+
+    u32 dataA, dataB;
+
+    can1_init();
+
+    uart0_init(9600);
+
+    IODIR0 |= (1 << 19) | (1 << 20) | (1 << 21);
+
+    IOSET0 = (1 << 19) | (1 << 20) | (1 << 21);
+
+    uart0_tx_string("\r\nNODE B READY\r\n");
+
+    while(1)
+    {
+        if(!flag)
+        {
+            /*
+               Copy received data
+            */
+
+            dataA = r1.byteA;
+            dataB = r1.byteB;
+
+            flag = 0;
+
+            /*
+               Check frame
+            */
+
+            if(r1.rtr == 0)
+            {
+                /*
+                   Extract sensor data
+                */
+
+                temp = adc_to_temp(dataA & 0x3FF);
+
+                speed = adc_to_speed((dataA >> 10) & 0x3FF);
+
+                fuel = adc_to_fuel((dataA >> 20) & 0x3FF);
+
+                /*
+                   Extract switch information
+                */
+
+                left_indi = (dataB >> 19) & 1;
+
+                right_indi = (dataB >> 20) & 1;
+
+                central_lock = (dataB >> 21) & 1;
+
+                /*
+                   Temperature
+                */
+
+                uart0_tx_string("\r\nTEMPERATURE: ");
+
+                uart0_float(temp);
+
+                uart0_tx_string(" C\r\n");
+
+                /*
+                   Speed
+                */
+
+                uart0_tx_string("SPEED: ");
+
+                uart0_float(speed);
+
+                uart0_tx_string(" km/h\r\n");
+
+                /*
+                   Fuel
+                */
+
+                uart0_tx_string("FUEL LEVEL: ");
+
+                uart0_integer(fuel);
+
+                uart0_tx_string(" %\r\n");
+
+                /*
+                   Indicators
+                */
+
+                if(left_indi)
+                    uart0_tx_string("<- LI ON ");
+								else
+									uart0_tx_string("<- LI OFF ");
+									
+
+                if(right_indi)
+                    uart0_tx_string("RI ON ->");
+								else
+									uart0_tx_string("<- RI OFF ");
+
+//                if(!left_indi && !right_indi)
+//                    uart0_tx_string("INDICATORS OFF");
+
+                /*
+                   Central lock
+                */
+
+                if(central_lock)
+                    uart0_tx_string("\r\nCENTRAL LOCK ON");
+
+                else
+                    uart0_tx_string("\r\nCENTRAL LOCK OFF");
+
+                uart0_tx_string("\r\n--------------------\r\n");
+            }
+        }
+
+        /*
+           Headlight / central lock output
+        */
+
+        if(central_lock)
+            IOCLR0 = (1 << 21);
+
+        else
+            IOSET0 = (1 << 21);
+
+        /*
+           Left indicator
+        */
+
+        if(left_indi)
+        {
+            IOCLR0 = (1 << 19);
+
+            delay_ms(100);
+
+            IOSET0 = (1 << 19);
+
+            delay_ms(100);
+        }
+
+        /*
+           Right indicator
+        */
+
+        else if(right_indi)
+        {
+            IOCLR0 = (1 << 20);
+
+            delay_ms(100);
+
+            IOSET0 = (1 << 20);
+
+            delay_ms(100);
+        }
+				delay_ms(100);
+    }
+}

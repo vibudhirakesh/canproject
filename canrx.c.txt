@@ -1,0 +1,56 @@
+#include <LPC21xx.H>
+#include "header3.h"
+
+volatile CAN1 r1;
+volatile u32 flag = 0;
+
+void can1_rx_handler(void) __irq
+{
+    if(C1GSR & 1)
+    {
+        r1.id = C1RID;
+
+        r1.dlc = (C1RFS >> 16) & 0xF;
+
+        r1.rtr = (C1RFS >> 30) & 1;
+
+        r1.ff = (C1RFS >> 31) & 1;
+
+        if(r1.rtr == 0)
+        {
+            r1.byteA = C1RDA;
+            r1.byteB = C1RDB;
+        }
+
+        C1CMR = (1 << 2);
+
+        flag = 1;
+    }
+
+    VICVectAddr = 0;
+}
+
+void can1_init(void)
+{
+    PINSEL1 |= 0x40000;     // P0.25 CAN1 RX
+
+    VPBDIV = 1;             // PCLK = 60 MHz
+
+    C1MOD = 1;              // Reset mode
+
+    AFMR = 2;               // Accept all messages
+
+    C1BTR = 0x001C001D;     // 125 Kbps
+
+    VICIntSelect &= ~(1 << 26);
+
+    VICVectAddr2 = (u32)can1_rx_handler;
+
+    VICVectCntl2 = 26 | (1 << 5);
+
+    C1IER = 1;              // Enable RX interrupt
+
+    VICIntEnable = (1 << 26);
+
+    C1MOD = 0;              // Normal mode
+}

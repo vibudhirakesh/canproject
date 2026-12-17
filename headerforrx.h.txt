@@ -1,0 +1,55 @@
+
+
+#include <LPC21xx.H>
+#include <stdio.h>
+
+typedef unsigned char u8;
+typedef signed char s8;
+typedef unsigned int u32;
+typedef signed int s32;
+
+typedef struct CAN1_MSG
+{
+    u32 id;
+    u32 byteA;
+    u32 byteB;
+    u8 rtr;
+    u8 dlc;
+    u8 ff;
+} CAN1;
+
+/* CAN receiver variables */
+
+extern volatile CAN1 r1;
+extern volatile u32 flag;
+
+/* CAN functions */
+
+void can1_init(void);
+void can1_rx_handler(void) __irq;
+
+/* UART functions */
+
+void uart0_init(unsigned int);
+void uart0_tx(unsigned char);
+unsigned char uart0_rx(void);
+void uart0_tx_string(char *);
+void uart0_integer(int);
+void uart0_float(float);
+
+/* ADC functions */
+
+void adc_init(void);
+u32 adc_read(u32);
+
+/* Conversion functions */
+
+int adc_to_fuel(u32);
+float adc_to_speed(u32);
+float adc_to_temp(u32);
+
+/* Delay functions */
+
+void delay_us(u32);
+void delay_ms(u32);
+void delay_sec(u32);
